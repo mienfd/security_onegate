@@ -11,10 +11,10 @@ class SuperAdminSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'superadmin@sog.test'],
+            ['email' => 'superadmin@sog.com'],
             [
-                'name' => 'Super Admin',
-                'password' => Hash::make('password123'),
+                'name' => 'Superadmin',
+                'password' => Hash::make('superadmin'),
                 'role' => 'superadmin',
             ]
         );

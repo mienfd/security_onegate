@@ -1,3 +1,11 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* === Custom Select === */
+select {
+  -webkit-appearance: none !important; /* Safari & Chrome */
+  -moz-appearance: none !important;    /* Firefox */
+  appearance: none !important;         /* Standard */
+  background-image: none !important;   /* Hilangkan arrow bawaan */
+}

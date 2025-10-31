@@ -16,23 +16,35 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        if (!session('auth')) {
+            return redirect()->route('login');
+        }
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user' => session('user'),
         ]);
     }
 
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request): RedirectResponse
+    public function update(Request $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
-
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        if (!session('auth')) {
+            return redirect()->route('login');
         }
 
-        $request->user()->save();
+        $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255',
+        ]);
+
+        // Update session user data
+        $user = session('user');
+        $user->name = $request->name;
+        $user->email = $request->email;
+        
+        session(['user' => $user]);
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -42,19 +54,23 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        $request->validateWithBag('userDeletion', [
-            'password' => ['required', 'current_password'],
+        if (!session('auth')) {
+            return redirect()->route('login');
+        }
+
+        $request->validate([
+            'password' => 'required|string',
         ]);
 
-        $user = $request->user();
+        // Check password (simple validation for demo)
+        if ($request->password !== 'password') {
+            return back()->withErrors(['password' => 'Password tidak valid.']);
+        }
 
-        Auth::logout();
-
-        $user->delete();
-
+        // Clear session
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return Redirect::to('/');
+        return Redirect::to('/login');
     }
 }

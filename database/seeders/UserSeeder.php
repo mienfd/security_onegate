@@ -11,10 +11,10 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         User::updateOrCreate(
-            ['email' => 'user@sog.test'],
+            ['email' => 'user@sog.com'],
             [
-                'name' => 'Default User',
-                'password' => Hash::make('password123'),
+                'name' => 'User',
+                'password' => Hash::make('user'),
                 'role' => 'user',
             ]
         );

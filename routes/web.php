@@ -2,20 +2,25 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ExportController;
+use App\Http\Controllers\FileController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('login');
 });
 
-// Route Dashboard universal (redirect sesuai role)
+// ================= UNIVERSAL DASHBOARD REDIRECT =================
 Route::middleware('auth')->get('/dashboard', function () {
-    if (!Auth::check()) {
+    if (!session('auth')) {
         return redirect()->route('login');
     }
 
-    $role = Auth::user()->role;
+    $user = session('user');
+    $role = $user->role;
 
     if ($role === 'superadmin') {
         return redirect()->route('superadmin.dashboard');
@@ -26,49 +31,92 @@ Route::middleware('auth')->get('/dashboard', function () {
     }
 })->name('dashboard');
 
-// Profil User (semua role bisa akses jika login)
+// ================= PROFILE (ALL ROLES) =================
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// =========== ROUTE ROLE ===========
+// ================= ROLE BASED ROUTES =================
 
-// hanya user
-Route::middleware(['auth', 'role:user'])->group(function () {
-    Route::get('/user', function () {
-        return view('user');
-    })->name('user.dashboard');
+// USER
+Route::middleware(['auth', 'role:user'])->prefix('user')->name('user.')->group(function () {
+    Route::get('/', [DashboardController::class, 'user'])->name('dashboard');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/create', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::get('reports/{id}', [ReportController::class, 'show'])->name('reports.show');
+    Route::get('reports/{id}/edit', [ReportController::class, 'edit'])->name('reports.edit');
+    Route::put('reports/{id}', [ReportController::class, 'update'])->name('reports.update');
+    Route::delete('reports/{id}', [ReportController::class, 'destroy'])->name('reports.destroy');
+    Route::get('/reports/{id}/export-word', [ReportController::class, 'exportWord'])->name('reports.exportWord');
 
-    // reports untuk user
-    Route::resource('reports', ReportController::class);
 });
 
-// hanya admin
-Route::middleware(['auth', 'role:admin'])->group(function () {
-    Route::get('/admin', function () {
-        return view('admin');
-    })->name('admin.dashboard');
+// ADMIN
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [DashboardController::class, 'admin'])->name('dashboard');
 
-    Route::get('/admin/reports', [ReportController::class, 'index'])->name('admin.reports.index');
-    Route::post('/admin/reports/{report}/verify', [ReportController::class, 'verify'])->name('admin.reports.verify');
+    // CRUD terbatas untuk laporan
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/create', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::get('reports/{id}', [ReportController::class, 'show'])->name('reports.show');
+    Route::get('reports/{id}/export', [ExportController::class, 'exportWord'])->name('reports.export');
+
+    // Tambahkan baris ini 
+    Route::delete('reports/{id}', [ReportController::class, 'destroy'])->name('reports.destroy');
+
+
+    // Verifikasi & Export
+    Route::put('reports/{id}/verify', [ReportController::class, 'verify'])->name('reports.verify');
+    Route::get('reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
 });
 
-// hanya superadmin
-Route::middleware(['auth', 'role:superadmin'])->group(function () {
-    Route::get('/superadmin', function () {
-        return view('superadmin');
-    })->name('superadmin.dashboard');
+// SUPERADMIN
+Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->name('superadmin.')->group(function () {
+    Route::get('/', [DashboardController::class, 'superadmin'])->name('dashboard');
 
-    Route::get('/superadmin/reports', [ReportController::class, 'allReports'])->name('superadmin.reports.index');
+    // Manajemen User
+    Route::get('users', [UserController::class, 'index'])->name('users.index');
+    Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('users', [UserController::class, 'store'])->name('users.store');
+    Route::get('users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('users/{user}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset');
+
+    // Full CRUD laporan
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('reports/create', [ReportController::class, 'create'])->name('reports.create');
+    Route::post('reports', [ReportController::class, 'store'])->name('reports.store');
+    Route::get('reports/{id}', [ReportController::class, 'show'])->name('reports.show');
+    Route::get('reports/{id}/edit', [ReportController::class, 'edit'])->name('reports.edit');
+    Route::put('reports/{id}', [ReportController::class, 'update'])->name('reports.update');
+    Route::delete('reports/{id}', [ReportController::class, 'destroy'])->name('reports.destroy');
+    Route::get('reports/{id}/export', [ExportController::class, 'exportWord'])->name('reports.export');
+
+    // Verifikasi & Export
+    Route::put('reports/{id}/verify', [ReportController::class, 'verify'])->name('reports.verify');
+    Route::put('reports/{id}/reject', [ReportController::class, 'reject'])->name('reports.reject');
+    Route::get('reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+
+    // Endpoint reset demo agar laporan benar-benar kosong
+    Route::post('/reports/reset', [ReportController::class, 'resetDemo'])->name('reports.reset');
 });
 
-// ==================================
+// Route khusus untuk hapus semua laporan (tanpa middleware untuk menghindari konflik)
+Route::post('/superadmin/reports/delete-all', [ReportController::class, 'deleteAll'])->name('superadmin.reports.deleteAll');
 
+// =====================================================
+
+// Auth routes
 require __DIR__.'/auth.php';
 
 // Disable register route
-Route::get('/register', function () {
-    abort(404);
-});
+Route::get('/register', fn() => abort(404));
+Route::post('/register', fn() => abort(404));
+
+// Route untuk menayangkan file storage/public agar link lampiran aman
+Route::get('/files/{path}', [FileController::class, 'show'])->where('path', '.*')->name('files.show');

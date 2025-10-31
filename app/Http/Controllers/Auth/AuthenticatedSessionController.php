@@ -22,22 +22,45 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
-        $request->authenticate();
+        $credentials = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required',
+        ]);
 
-        $request->session()->regenerate();
+        // Demo users tanpa database
+        $users = [
+            'superadmin@sog.com' => ['password' => 'superadmin', 'role' => 'superadmin', 'name' => 'Super Admin', 'id' => 1],
+            'admin@sog.com' => ['password' => 'admin', 'role' => 'admin', 'name' => 'Admin', 'id' => 2],
+            'user@sog.com' => ['password' => 'user', 'role' => 'user', 'name' => 'User', 'id' => 3],
+        ];
 
-        $user = Auth::user();
+        if (isset($users[$credentials['email']]) && $users[$credentials['email']]['password'] === $credentials['password']) {
+            $user = (object) [
+                'id' => $users[$credentials['email']]['id'],
+                'email' => $credentials['email'],
+                'name' => $users[$credentials['email']]['name'],
+                'role' => $users[$credentials['email']]['role']
+            ];
+            
+            session(['user' => $user]);
+            session(['auth' => true]);
 
-        // Redirect sesuai role
-        if ($user->role === 'superadmin') {
-            return redirect()->route('superadmin.dashboard');
-        } elseif ($user->role === 'admin') {
-            return redirect()->route('admin.dashboard');
-        } else {
-            return redirect()->route('user.dashboard');
+
+            // Redirect sesuai role
+            if ($user->role === 'superadmin') {
+                return redirect()->route('superadmin.dashboard');
+            } elseif ($user->role === 'admin') {
+                return redirect()->route('admin.dashboard');
+            } else {
+                return redirect()->route('user.dashboard');
+            }
         }
+
+        return back()->withErrors([
+            'email' => 'The provided credentials do not match our records.',
+        ]);
     }
 
     /**
@@ -45,12 +68,12 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
-        Auth::guard('web')->logout();
-
+        // Clear session-based authentication
+        $request->session()->forget(['user', 'auth']);
+        
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect('/login');
     }
 }

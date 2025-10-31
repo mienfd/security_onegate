@@ -12,9 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['superadmin', 'admin', 'user'])
-                  ->default('user')
-                  ->change();
+            // SQLite tidak mendukung enum; gunakan string dengan constraint aplikasi
+            $table->string('role', 20)->default('user')->change();
         });
     }
 
@@ -24,9 +23,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['admin', 'user'])
-                  ->default('user')
-                  ->change();
+            $table->string('role', 20)->default('user')->change();
         });
     }
 };
